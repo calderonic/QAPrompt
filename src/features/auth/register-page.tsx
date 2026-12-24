@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../../components/layout/auth-layout";
 import { Field, Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { ErrorMessage } from "../../components/ui/error-message";
+import { signUp } from "../../lib/auth-service";
 
 interface FormErrors {
   email?: string;
@@ -16,20 +17,34 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    setFormError(null);
     const nextErrors: FormErrors = {};
     if (!email) nextErrors.email = "Email is required.";
+    else if (!/^\S+@\S+\.\S+$/.test(email))
+      nextErrors.email = "Enter a valid email address.";
     if (!password) nextErrors.password = "Password is required.";
     else if (password.length < 8)
       nextErrors.password = "Password must be at least 8 characters.";
-    if (confirm !== password)
-      nextErrors.confirm = "Passwords do not match.";
+    if (confirm !== password) nextErrors.confirm = "Passwords do not match.";
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) {
-      setSubmitted(true);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await signUp(email, password);
+      navigate("/", { replace: true });
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : "Registration failed.",
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -50,9 +65,7 @@ export default function RegisterPage() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {submitted ? (
-          <ErrorMessage message="Registration is not connected yet. Account creation will be enabled in the next update." />
-        ) : null}
+        {formError ? <ErrorMessage message={formError} /> : null}
         <Field label="Email" htmlFor="register-email" error={errors.email}>
           <Input
             id="register-email"
@@ -90,8 +103,8 @@ export default function RegisterPage() {
             onChange={(event) => setConfirm(event.target.value)}
           />
         </Field>
-        <Button type="submit" size="lg" className="w-full">
-          Create account
+        <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+          {submitting ? "Creating account…" : "Create account"}
         </Button>
       </form>
     </AuthLayout>

@@ -88,13 +88,16 @@ The client is initialized once in `src/lib/supabase.ts` and imported wherever da
 - Do not use LocalStorage as a replacement for backend persistence. LocalStorage is allowed later only for harmless UI preferences.
 - Do not use mock data to simulate completed database functionality.
 
-### Data model direction (to be created in later steps)
+### Data model (implemented)
 
-- `folders`: user-owned, one level only.
-- `personal_prompts`: user-owned; belongs to at most one folder; stores its own copied `title` and `content` (a saved copy of a predefined prompt is a **new independent record**, not a reference that re-reads the original).
-- `favorites`: user-owned; references either a predefined prompt id (validated in the application layer, since predefined prompts are static content and not database rows) or a personal prompt id.
+- `prompt_folders`: user-owned, one level only. Case-insensitive unique folder name per user.
+- `personal_prompts`: user-owned; belongs to at most one folder; stores its own copied `title` and `content` (a saved copy of a predefined prompt is a **new independent record**, not a reference that re-reads the original). `source_predefined_id` records provenance only and is deliberately not a foreign key.
+- `favorites`: user-owned; exactly one of `predefined_prompt_id` (text, no FK — static content) or `personal_prompt_id` (FK to own personal prompt) is set, enforced by CHECK constraint. Partial unique indexes prevent duplicate favorites. Deleting a personal prompt cascades to its favorites; deleting a folder sets its prompts' `folder_id` to null (never deletes prompts).
+- Same-user ownership is enforced at the database level with composite foreign keys: `(folder_id, user_id) → prompt_folders(id, user_id)` and `(personal_prompt_id, user_id) → personal_prompts(id, user_id)`, reinforced in the RLS INSERT/UPDATE policies.
+- `updated_at` is maintained automatically by a `BEFORE UPDATE` trigger on both `prompt_folders` and `personal_prompts`.
 - Predefined prompts are **static application content** in `src/data/` with stable unique ids, and remain read-only. They are never stored as user-owned rows.
-- Deleting a folder must never delete its prompts (prompts become unfiled).
+
+**Predefined prompt ID validation (mandatory):** `favorites.predefined_prompt_id` cannot have a PostgreSQL foreign key because predefined prompts are static application content, not database rows. Before inserting a favorite with a `predefined_prompt_id`, the application layer **must** validate the ID against the authoritative predefined prompt catalog (the static content in `src/data/`). This validator will be implemented together with the catalog in the QA Prompt Library step and used by the Favorites feature. Do not invent a temporary ID list or partial validator before the catalog exists.
 
 ---
 
@@ -105,7 +108,7 @@ src/
   app/                  # App shell, routing, shared configuration
   components/
     ui/                 # Reusable UI primitives (button, card, input, dialog, etc.)
-    layout/             # AppLayout (sidebar + top bar + account menu), SidebarNav, AuthLayout
+    layout/             # AppLayout (sidebar + top bar), SidebarNav, AccountMenu, AuthLayout
   features/
     auth/               # Registration and login
     dashboard/
@@ -114,12 +117,12 @@ src/
     my-prompts/         # Personal prompt management
     favorites/
   data/                 # Static content, including predefined prompts and categories
-  lib/                  # Shared clients (supabase.ts) and utilities
+  lib/                  # Shared clients (supabase.ts), auth state (auth-context.tsx), auth service, utilities
   types/                # Shared TypeScript definitions
   styles/               # Global styles and design tokens
 ```
 
-Routing convention: `BrowserRouter` with a shared layout route wrapping the five app pages; `/login` and `/register` render standalone (no sidebar); unknown paths redirect to `/`. During the pre-auth phase all routes are publicly accessible; route protection arrives with Prompt 2.
+Routing convention: `BrowserRouter`; the five app pages sit inside `RequireAuth` (redirects unauthenticated users to `/login`, preserving the intended destination) wrapped by the shared layout route; `/login` and `/register` sit inside `RedirectIfAuthenticated` (signed-in users go to the dashboard) and render standalone (no sidebar); unknown paths redirect to `/`. Auth state is provided app-wide by `AuthProvider` (session restored on refresh via `getSession` + `onAuthStateChange`).
 
 - Do not create empty layers or abstractions with no current purpose.
 - Create feature folders only when work on that feature begins.
@@ -174,8 +177,8 @@ Excluded from the MVP (do not introduce without updating this document):
 ## 9. Development Sequence and Dependencies
 
 1. **Technical foundation** (done): Vite + React + TypeScript + Tailwind scaffold, Supabase client wiring, this document.
-2. **Auth**: registration and login screens wired to Supabase Auth; session handling; protected layout.
-3. **Data model**: migrations for `folders`, `personal_prompts`, `favorites` with RLS policies and grants.
+2. **Frontend foundation** (done): routing, app layout with navigation, reusable UI components, page shells.
+3. **Auth + data model** (done): Supabase email/password registration, login, logout, session persistence, protected routes; migrations for `prompt_folders`, `personal_prompts`, `favorites` with RLS policies and grants.
 4. **QA Prompt Library**: static predefined prompt content in `src/data/`; browse, search, copy, save-as-personal.
 5. **My Prompt Management**: personal prompt CRUD plus one-level folder management.
 6. **Favorites**: favorite/unfavorite predefined and personal prompts; favorites view.

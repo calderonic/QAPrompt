@@ -1,24 +1,39 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../../components/layout/auth-layout";
 import { Field, Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { ErrorMessage } from "../../components/ui/error-message";
+import { signIn } from "../../lib/auth-service";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    setFormError(null);
     const nextErrors: typeof errors = {};
     if (!email) nextErrors.email = "Email is required.";
     if (!password) nextErrors.password = "Password is required.";
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) {
-      setSubmitted(true);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setSubmitting(true);
+    try {
+      await signIn(email, password);
+      const destination =
+        (location.state as { from?: string } | null)?.from ?? "/";
+      navigate(destination, { replace: true });
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Sign-in failed.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -39,9 +54,7 @@ export default function LoginPage() {
       }
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {submitted ? (
-          <ErrorMessage message="Sign-in is not connected yet. Accounts will be enabled in the next update." />
-        ) : null}
+        {formError ? <ErrorMessage message={formError} /> : null}
         <Field label="Email" htmlFor="login-email" error={errors.email}>
           <Input
             id="login-email"
@@ -64,8 +77,8 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </Field>
-        <Button type="submit" size="lg" className="w-full">
-          Sign in
+        <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+          {submitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>
     </AuthLayout>

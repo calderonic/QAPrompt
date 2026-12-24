@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Menu, Sparkles, UserRound, X } from "lucide-react";
+import { Menu, Sparkles, X } from "lucide-react";
 import { SidebarNav } from "./sidebar-nav";
-import { DropdownMenu } from "../ui/dropdown-menu";
+import { AccountMenu } from "./account-menu";
 import { Button } from "../ui/button";
 
 function Logo() {
@@ -15,24 +15,6 @@ function Logo() {
         QAPrompt
       </span>
     </Link>
-  );
-}
-
-function AccountMenu() {
-  return (
-    <DropdownMenu
-      trigger={
-        <Button variant="ghost" size="sm" aria-label="Account menu">
-          <UserRound aria-hidden className="h-4 w-4" />
-          <span className="hidden sm:inline">Account</span>
-          <ChevronDown aria-hidden className="h-3.5 w-3.5" />
-        </Button>
-      }
-    >
-      <p className="px-3 py-2 text-xs text-ink-400">
-        Sign-in will be connected in an upcoming release.
-      </p>
-    </DropdownMenu>
   );
 }
 
@@ -75,7 +57,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
           <AccountMenu />
         </header>
-
         {/* Mobile navigation drawer */}
         {mobileNavOpen ? (
           <div
