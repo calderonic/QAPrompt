@@ -97,6 +97,12 @@ The client is initialized once in `src/lib/supabase.ts` and imported wherever da
 - `updated_at` is maintained automatically by a `BEFORE UPDATE` trigger on both `prompt_folders` and `personal_prompts`.
 - Predefined prompts are **static application content** in `src/data/` with stable unique ids, and remain read-only. They are never stored as user-owned rows.
 
+### Guide & About module (implemented)
+
+- Route `/learning` (navigation label "Guide & About"), protected by `RequireAuth`. Static product-guide page — no database, no AI integration, no new dependencies. All content is local to `src/features/learning/learning-page.tsx`; constants hold the creator/community links.
+- Five sections with sticky in-page anchor navigation and a back-to-top control: (1) Hero/intro with CSS-only prompt-workspace illustration, (2) Prompt Engineering Essentials (six principle cards with QA examples plus a weak-vs-improved comparison), (3) What QAPrompt Offers (feature cards describing the actually-implemented modules), (4) About/creator profile card with the real GitHub avatar and mission/vision cards, (5) Roadmap timeline — all four roadmap items are explicitly informational "Planned" badges, not implemented features — plus a community CTA (mailto, GitHub, LinkedIn).
+- Subtle entrance animations are defined in `src/styles/index.css` (`.guide-fade-up`, disabled under `prefers-reduced-motion`).
+
 ### Dashboard module (implemented)
 
 - Route `/` (the post-login landing page), protected by `RequireAuth`. Shows a welcome header derived from the session email (generic message when unavailable) plus two exact-count statistics queried with server-side `count: "exact", head: true` (no row downloads) via `fetchPromptCount` / `fetchFavoriteCount`, so the queries run under the user's RLS scope only.

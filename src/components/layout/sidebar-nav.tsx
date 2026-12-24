@@ -19,7 +19,7 @@ const navItems: NavItem[] = [
   { to: "/prompts", label: "Prompt Library", icon: <Library aria-hidden /> },
   { to: "/my-prompts", label: "My Prompts", icon: <FolderOpen aria-hidden /> },
   { to: "/favorites", label: "Favorites", icon: <Star aria-hidden /> },
-  { to: "/learning", label: "Learning Center", icon: <BookOpen aria-hidden /> },
+  { to: "/learning", label: "Guide & About", icon: <BookOpen aria-hidden /> },
 ];
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {

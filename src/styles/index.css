@@ -42,10 +42,49 @@ body,
   height: 100%;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--color-surface-950);
   color: var(--color-ink-100);
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Guide & About: entrance animation (subtle, reduced-motion safe) */
+@keyframes guide-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.guide-fade-up {
+  animation: guide-fade-up 0.6s ease-out both;
+}
+
+.guide-delay-1 {
+  animation-delay: 0.08s;
+}
+.guide-delay-2 {
+  animation-delay: 0.16s;
+}
+.guide-delay-3 {
+  animation-delay: 0.24s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .guide-fade-up {
+    animation: none;
+  }
 }
