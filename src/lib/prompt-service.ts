@@ -63,6 +63,14 @@ export async function fetchPrompts(): Promise<PromptRecord[]> {
   return (data as PromptRow[]).map(toPromptRecord);
 }
 
+export async function fetchPromptCount(): Promise<number> {
+  const { count, error } = await supabase
+    .from("personal_prompts")
+    .select("id", { count: "exact", head: true });
+  if (error) throw mapDbError(error, "Could not load your prompt count.");
+  return count ?? 0;
+}
+
 export async function createPrompt(input: PromptInput): Promise<PromptRecord> {
   const { data, error } = await supabase
     .from("personal_prompts")

@@ -97,6 +97,12 @@ The client is initialized once in `src/lib/supabase.ts` and imported wherever da
 - `updated_at` is maintained automatically by a `BEFORE UPDATE` trigger on both `prompt_folders` and `personal_prompts`.
 - Predefined prompts are **static application content** in `src/data/` with stable unique ids, and remain read-only. They are never stored as user-owned rows.
 
+### Dashboard module (implemented)
+
+- Route `/` (the post-login landing page), protected by `RequireAuth`. Shows a welcome header derived from the session email (generic message when unavailable) plus two exact-count statistics queried with server-side `count: "exact", head: true` (no row downloads) via `fetchPromptCount` / `fetchFavoriteCount`, so the queries run under the user's RLS scope only.
+- Stat cards distinguish loading (never show a fabricated zero before the query completes), zero, nonzero, and error states independently; a failed count shows an error, never `0`.
+- A small favorites preview (latest 4) reuses `fetchFavoriteEntries` and `resolveFavoriteEntry` to resolve predefined favorites against the static catalog and personal favorites against their current personal prompt records, with a "View all favorites" link, an empty state linking to the QA Prompt Library, and an error state with retry. Quick-access cards link to the four module routes. No analytics, activity feeds, charts, or recommendations.
+
 ### Favorites module (implemented)
 
 - Route `/favorites`, protected by `RequireAuth` like the other app pages. Backend access lives in `src/lib/favorite-service.ts`; shared state in the `useFavorites` hook (`src/features/favorites/use-favorites.ts`), used by the Library page, My Prompts page, and the Favorites page so the starred state stays consistent across modules.

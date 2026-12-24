@@ -1,6 +1,9 @@
 import { supabase } from "./supabase";
-import { isValidPredefinedPromptId } from "../data/predefined-prompts";
-import type { FavoriteRecord, PromptRecord } from "../types";
+import {
+  getPredefinedPromptById,
+  isValidPredefinedPromptId,
+} from "../data/predefined-prompts";
+import type { FavoriteRecord, PredefinedPrompt, PromptRecord } from "../types";
 
 interface FavoriteRow {
   id: string;
@@ -93,4 +96,36 @@ export async function removeFavorite(favoriteId: string): Promise<void> {
     .delete()
     .eq("id", favoriteId);
   if (error) throw mapDbError(error, "Could not remove the favorite.");
+}
+
+export async function fetchFavoriteCount(): Promise<number> {
+  const { count, error } = await supabase
+    .from("favorites")
+    .select("id", { count: "exact", head: true });
+  if (error) throw mapDbError(error, "Could not load your favorites count.");
+  return count ?? 0;
+}
+
+export type ResolvedFavorite =
+  | { kind: "predefined"; prompt: PredefinedPrompt }
+  | { kind: "personal"; prompt: PromptRecord }
+  | { kind: "unavailable" };
+
+/**
+ * Resolves a favorite row against its source: predefined ids against the
+ * static catalog (marked unavailable when no longer present), personal ids
+ * against the joined personal prompt record. Returns null for rows whose
+ * personal prompt no longer exists (removed by the database cascade).
+ */
+export function resolveFavoriteEntry(
+  entry: FavoriteRecord,
+): ResolvedFavorite | null {
+  if (entry.predefinedPromptId !== null) {
+    const prompt = getPredefinedPromptById(entry.predefinedPromptId);
+    return prompt ? { kind: "predefined", prompt } : { kind: "unavailable" };
+  }
+  if (entry.personalPromptId !== null && entry.personalPrompt) {
+    return { kind: "personal", prompt: entry.personalPrompt };
+  }
+  return null;
 }
