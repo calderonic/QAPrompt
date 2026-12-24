@@ -16,23 +16,32 @@ export interface PredefinedPrompt {
   id: string;
   categoryId: PromptCategoryId;
   title: string;
+  description: string;
   content: string;
 }
 
-export type Folder = {
+export interface FolderRecord {
   id: string;
   name: string;
-};
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type PersonalPrompt = {
+export interface PromptRecord {
   id: string;
   title: string;
+  description: string | null;
   content: string;
   folderId: string | null;
-  favorite: boolean;
-};
+  sourcePredefinedId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type Favorite = {
-  promptId: string;
-  isPredefined: boolean;
-};
+export interface PromptInput {
+  title: string;
+  description: string | null;
+  content: string;
+  folderId: string | null;
+  sourcePredefinedId?: string | null;
+}

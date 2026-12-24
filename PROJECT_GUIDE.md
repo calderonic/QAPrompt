@@ -98,7 +98,7 @@ The client is initialized once in `src/lib/supabase.ts` and imported wherever da
 - `unfile_and_delete_folder(p_folder_id uuid)`: SECURITY DEFINER Postgres function used by the My Prompts feature. It verifies the folder is owned by `auth.uid()`, sets all its prompts' `folder_id` to NULL, then deletes the folder — atomically. EXECUTE is granted to `authenticated` only (revoked from `PUBLIC`/`anon`). The security linter's note that signed-in users can execute it is accepted by design: it exists solely for the signed-in folder owner and refuses any folder the caller does not own.
 - Predefined prompts are **static application content** in `src/data/` with stable unique ids, and remain read-only. They are never stored as user-owned rows.
 
-**Predefined prompt ID validation (mandatory):** `favorites.predefined_prompt_id` cannot have a PostgreSQL foreign key because predefined prompts are static application content, not database rows. Before inserting a favorite with a `predefined_prompt_id`, the application layer **must** validate the ID against the authoritative predefined prompt catalog (the static content in `src/data/`). This validator will be implemented together with the catalog in the QA Prompt Library step and used by the Favorites feature. Do not invent a temporary ID list or partial validator before the catalog exists.
+**Predefined prompt ID validation (mandatory):** `favorites.predefined_prompt_id` cannot have a PostgreSQL foreign key because predefined prompts are static application content, not database rows. The authoritative catalog is `src/data/predefined-prompts.ts` (`PREDEFINED_PROMPTS`), with `getPredefinedPromptById(id)` and `isValidPredefinedPromptId(id)` as the only lookup/validation helpers — never a second ID list. Every favorite insert with a predefined ID must pass `isValidPredefinedPromptId()` first (implemented with the Favorites feature).
 
 ---
 
@@ -180,7 +180,7 @@ Excluded from the MVP (do not introduce without updating this document):
 1. **Technical foundation** (done): Vite + React + TypeScript + Tailwind scaffold, Supabase client wiring, this document.
 2. **Frontend foundation** (done): routing, app layout with navigation, reusable UI components, page shells.
 3. **Auth + data model** (done): Supabase email/password registration, login, logout, session persistence, protected routes; migrations for `prompt_folders`, `personal_prompts`, `favorites` with RLS policies and grants.
-4. **QA Prompt Library**: static predefined prompt content in `src/data/`; browse, search, copy, save-as-personal.
+4. **QA Prompt Library** (done): static catalog of 10 predefined prompts (2 per category) in `src/data/predefined-prompts.ts`; browse, category filter, search, details dialog, copy-to-clipboard, and save-as-independent-personal-copy (with `source_predefined_id` provenance).
 5. **My Prompt Management** (done): personal prompt CRUD, search, and one-level folder management (create, rename, delete with atomic move-to-unfiled), backed by `src/lib/prompt-service.ts`.
 6. **Favorites**: favorite/unfavorite predefined and personal prompts; favorites view.
 7. **Dashboard**: overview surface built on the features above.
