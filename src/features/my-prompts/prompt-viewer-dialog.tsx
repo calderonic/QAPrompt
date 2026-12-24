@@ -4,8 +4,11 @@ import { Dialog } from "../../components/ui/dialog";
 import { Button } from "../../components/ui/button";
 import type { PromptRecord } from "../../types";
 
+import type { ReactNode } from "react";
+
 interface PromptViewerDialogProps {
   prompt: PromptRecord | null;
+  favoriteSlot?: ReactNode;
   onClose: () => void;
   onEdit: (prompt: PromptRecord) => void;
   onDelete: (prompt: PromptRecord) => void;
@@ -13,6 +16,7 @@ interface PromptViewerDialogProps {
 
 export function PromptViewerDialog({
   prompt,
+  favoriteSlot,
   onClose,
   onEdit,
   onDelete,
@@ -38,6 +42,7 @@ export function PromptViewerDialog({
       title={prompt.title}
       footer={
         <>
+          {favoriteSlot}
           <Button variant="ghost" onClick={() => onDelete(prompt)}>
             Delete
           </Button>

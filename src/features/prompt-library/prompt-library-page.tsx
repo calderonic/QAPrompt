@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Copy, Library, Save, X } from "lucide-react";
+import { Library, Save, X } from "lucide-react";
 import { PageHeader } from "../../components/ui/page-header";
 import { SearchInput } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
@@ -8,6 +8,7 @@ import { Dialog } from "../../components/ui/dialog";
 import { EmptyState } from "../../components/ui/empty-state";
 import { ErrorMessage } from "../../components/ui/error-message";
 import { Badge } from "../../components/ui/badge";
+import { CopyButton } from "../../components/ui/copy-button";
 import { PROMPT_CATEGORIES } from "../../data/prompt-categories";
 import {
   getPredefinedPromptById,
@@ -15,6 +16,8 @@ import {
 } from "../../data/predefined-prompts";
 import { createPrompt } from "../../lib/prompt-service";
 import { useAuth } from "../../lib/auth-context";
+import { useFavorites } from "../favorites/use-favorites";
+import { FavoriteButton } from "../favorites/favorite-button";
 import type { PredefinedPrompt } from "../../types";
 
 type DialogState =
@@ -22,43 +25,14 @@ type DialogState =
   | { kind: "saved" }
   | null;
 
-function CopyButton({ content }: { content: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "error">("idle");
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(content);
-      setState("copied");
-    } catch {
-      setState("error");
-    }
-    window.setTimeout(() => setState("idle"), 2000);
-  };
-
-  return (
-    <div className="flex flex-col items-end gap-2">
-      <Button onClick={handleCopy}>
-        {state === "copied" ? (
-          <>
-            <Check aria-hidden className="h-4 w-4" />
-            Copied
-          </>
-        ) : (
-          <>
-            <Copy aria-hidden className="h-4 w-4" />
-            Copy prompt
-          </>
-        )}
-      </Button>
-      {state === "error" ? (
-        <ErrorMessage message="Copying failed. Select the text and copy it manually." />
-      ) : null}
-    </div>
-  );
-}
-
 export default function PromptLibraryPage() {
   const { user } = useAuth();
+  const {
+    isFavorite,
+    pendingKey,
+    togglePredefined,
+    error: favoritesError,
+  } = useFavorites();
   const [search, setSearch] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
     null,
@@ -66,6 +40,7 @@ export default function PromptLibraryPage() {
   const [dialog, setDialog] = useState<DialogState>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
   const visiblePrompts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -106,6 +81,15 @@ export default function PromptLibraryPage() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleToggleFavorite = async (prompt: PredefinedPrompt) => {
+    setFavoriteError(null);
+    try {
+      await togglePredefined(prompt.id);
+    } catch {
+      setFavoriteError("Could not update the favorite. Please try again.");
     }
   };
 
@@ -185,6 +169,13 @@ export default function PromptLibraryPage() {
                       >
                         View prompt
                       </Button>
+                      <FavoriteButton
+                        favorited={isFavorite("predefined", prompt.id)}
+                        disabled={
+                          pendingKey === `predefined:${prompt.id}` || !user
+                        }
+                        onToggle={() => void handleToggleFavorite(prompt)}
+                      />
                     </div>
                   </CardBody>
                 </Card>
@@ -234,11 +225,22 @@ export default function PromptLibraryPage() {
                 <Save aria-hidden className="h-4 w-4" />
                 {saving ? "Saving…" : "Save as personal prompt"}
               </Button>
+              <FavoriteButton
+                favorited={isFavorite("predefined", activePrompt.id)}
+                disabled={
+                  pendingKey === `predefined:${activePrompt.id}` || !user
+                }
+                onToggle={() => void handleToggleFavorite(activePrompt)}
+              />
               <CopyButton content={activePrompt.content} />
             </>
           }
         >
           <div className="space-y-4">
+            {favoriteError ? <ErrorMessage message={favoriteError} /> : null}
+            {favoritesError && !favoriteError ? (
+              <ErrorMessage message={favoritesError} />
+            ) : null}
             {saveError ? <ErrorMessage message={saveError} /> : null}
             {!user ? (
               <ErrorMessage message="Sign in to save this prompt as a personal copy. Use the account menu to sign in or register." />

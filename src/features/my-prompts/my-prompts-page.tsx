@@ -7,6 +7,8 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { useFavorites } from "../favorites/use-favorites";
+import { FavoriteButton } from "../favorites/favorite-button";
 import { PageHeader } from "../../components/ui/page-header";
 import { SearchInput } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
@@ -54,6 +56,11 @@ type DialogState =
 
 export default function MyPromptsPage() {
   const { user } = useAuth();
+  const {
+    isFavorite,
+    pendingKey,
+    togglePersonal,
+  } = useFavorites();
   const [prompts, setPrompts] = useState<PromptRecord[]>([]);
   const [folders, setFolders] = useState<FolderRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,6 +68,7 @@ export default function MyPromptsPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>({ kind: "all" });
   const [dialog, setDialog] = useState<DialogState>(null);
+  const [favoriteError, setFavoriteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoadError(null);
@@ -131,6 +139,15 @@ export default function MyPromptsPage() {
   const handlePromptDelete = async (prompt: PromptRecord) => {
     await deletePrompt(prompt.id);
     setPrompts((previous) => previous.filter((item) => item.id !== prompt.id));
+  };
+
+  const handleToggleFavorite = async (prompt: PromptRecord) => {
+    setFavoriteError(null);
+    try {
+      await togglePersonal(prompt.id);
+    } catch {
+      setFavoriteError("Could not update the favorite. Please try again.");
+    }
   };
 
   const handleFolderDelete = async (folder: FolderRecord) => {
@@ -319,6 +336,15 @@ export default function MyPromptsPage() {
                     folderIcon={
                       <Folder aria-hidden className="h-3.5 w-3.5 shrink-0" />
                     }
+                    favoriteSlot={
+                      <FavoriteButton
+                        favorited={isFavorite("personal", prompt.id)}
+                        disabled={
+                          pendingKey === `personal:${prompt.id}` || !user
+                        }
+                        onToggle={() => void handleToggleFavorite(prompt)}
+                      />
+                    }
                     onOpen={() => setDialog({ kind: "viewer", prompt })}
                     onEdit={() =>
                       setDialog({ kind: "prompt-form", editing: prompt })
@@ -373,9 +399,21 @@ export default function MyPromptsPage() {
         defaultFolderId={filter.kind === "folder" ? filter.id : null}
         onSubmit={handlePromptSubmit}
       />
+      {favoriteError ? (
+        <div className="mt-4">
+          <ErrorMessage message={favoriteError} />
+        </div>
+      ) : null}
       {dialog?.kind === "viewer" ? (
         <PromptViewerDialog
           prompt={dialog.prompt}
+          favoriteSlot={
+            <FavoriteButton
+              favorited={isFavorite("personal", dialog.prompt.id)}
+              disabled={pendingKey === `personal:${dialog.prompt.id}` || !user}
+              onToggle={() => void handleToggleFavorite(dialog.prompt)}
+            />
+          }
           onClose={() => setDialog(null)}
           onEdit={(prompt) =>
             setDialog({ kind: "prompt-form", editing: prompt })

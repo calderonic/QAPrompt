@@ -8,6 +8,7 @@ interface PromptCardProps {
   folderName: string | null;
   updatedAt: string;
   folderIcon?: ReactNode;
+  favoriteSlot?: ReactNode;
   onOpen: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -19,6 +20,7 @@ export function PromptCard({
   folderName,
   updatedAt,
   folderIcon,
+  favoriteSlot,
   onOpen,
   onEdit,
   onDelete,
@@ -63,6 +65,9 @@ export function PromptCard({
         </div>
         {description ? (
           <p className="mt-1.5 line-clamp-2 text-sm text-ink-400">{description}</p>
+        ) : null}
+        {favoriteSlot ? (
+          <div className="mt-3">{favoriteSlot}</div>
         ) : null}
         <div className="mt-3 flex items-center gap-2 text-xs text-ink-400">
           {folderIcon}

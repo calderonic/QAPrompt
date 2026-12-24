@@ -45,3 +45,11 @@ export interface PromptInput {
   folderId: string | null;
   sourcePredefinedId?: string | null;
 }
+
+export interface FavoriteRecord {
+  id: string;
+  predefinedPromptId: string | null;
+  personalPromptId: string | null;
+  personalPrompt: PromptRecord | null;
+  createdAt: string;
+}

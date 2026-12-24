@@ -97,7 +97,13 @@ The client is initialized once in `src/lib/supabase.ts` and imported wherever da
 - `updated_at` is maintained automatically by a `BEFORE UPDATE` trigger on both `prompt_folders` and `personal_prompts`.
 - Predefined prompts are **static application content** in `src/data/` with stable unique ids, and remain read-only. They are never stored as user-owned rows.
 
-**Predefined prompt ID validation (mandatory):** `favorites.predefined_prompt_id` cannot have a PostgreSQL foreign key because predefined prompts are static application content, not database rows. Before inserting a favorite with a `predefined_prompt_id`, the application layer **must** validate the ID against the authoritative predefined prompt catalog (the static content in `src/data/`). This validator will be implemented together with the catalog in the QA Prompt Library step and used by the Favorites feature. Do not invent a temporary ID list or partial validator before the catalog exists.
+### Favorites module (implemented)
+
+- Route `/favorites`, protected by `RequireAuth` like the other app pages. Backend access lives in `src/lib/favorite-service.ts`; shared state in the `useFavorites` hook (`src/features/favorites/use-favorites.ts`), used by the Library page, My Prompts page, and the Favorites page so the starred state stays consistent across modules.
+- A favorites row references exactly one prompt type: `predefined_prompt_id` (validated against the static catalog at insert time; no FK) **or** `personal_prompt_id` (composite FK to the user's own `personal_prompts`, `ON DELETE CASCADE`). The XOR CHECK constraint and partial unique indexes enforce this at the database level; duplicate inserts are tolerated as no-ops by the service layer.
+- Unfavoriting deletes only the `favorites` row — never the underlying prompt. The QA Prompt Library and My Prompts interfaces expose a shared `FavoriteButton` (star toggle); the Favorites page reuses the existing `Dialog` and `CopyButton` components for viewing and copying full prompt content. Personal favorites display the prompt's current stored content from `personal_prompts`.
+
+**Predefined prompt ID validation (mandatory):** `favorites.predefined_prompt_id` cannot have a PostgreSQL foreign key because predefined prompts are static application content, not database rows. Before inserting a favorite with a `predefined_prompt_id`, the application layer **must** validate the ID against the authoritative predefined prompt catalog (`isValidPredefinedPromptId` in `src/data/predefined-prompts.ts`) and reject unknown IDs. Do not invent a temporary ID list or duplicate the validator elsewhere. When displaying favorites, predefined IDs are resolved against the same catalog; a favorite whose id is no longer present is shown as unavailable (with removal offered), never as fabricated content.
 
 ---
 
@@ -180,8 +186,8 @@ Excluded from the MVP (do not introduce without updating this document):
 2. **Frontend foundation** (done): routing, app layout with navigation, reusable UI components, page shells.
 3. **Auth + data model** (done): Supabase email/password registration, login, logout, session persistence, protected routes; migrations for `prompt_folders`, `personal_prompts`, `favorites` with RLS policies and grants.
 4. **QA Prompt Library**: static predefined prompt content in `src/data/`; browse, search, copy, save-as-personal.
-5. **My Prompt Management**: personal prompt CRUD plus one-level folder management.
-6. **Favorites**: favorite/unfavorite predefined and personal prompts; favorites view.
+5. **My Prompt Management** (done): personal prompt CRUD plus one-level folder management.
+6. **Favorites** (done): favorite/unfavorite predefined and personal prompts; favorites view.
 7. **Dashboard**: overview surface built on the features above.
 8. **Learning Center**: static learning content.
 
