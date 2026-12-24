@@ -94,7 +94,7 @@ The client is initialized once in `src/lib/supabase.ts` and imported wherever da
 - `personal_prompts`: user-owned; belongs to at most one folder; stores its own copied `title` and `content` (a saved copy of a predefined prompt is a **new independent record**, not a reference that re-reads the original). `source_predefined_id` records provenance only and is deliberately not a foreign key.
 - `favorites`: user-owned; exactly one of `predefined_prompt_id` (text, no FK — static content) or `personal_prompt_id` (FK to own personal prompt) is set, enforced by CHECK constraint. Partial unique indexes prevent duplicate favorites. Deleting a personal prompt cascades to its favorites; deleting a folder sets its prompts' `folder_id` to null (never deletes prompts).
 - Same-user ownership is enforced at the database level with composite foreign keys: `(folder_id, user_id) → prompt_folders(id, user_id)` and `(personal_prompt_id, user_id) → personal_prompts(id, user_id)`, reinforced in the RLS INSERT/UPDATE policies.
-- `updated_at` is maintained automatically by a `BEFORE UPDATE` trigger on both `prompt_folders` and `personal_prompts`.
+- `unfile_and_delete_folder(p_folder_id uuid)`: SECURITY DEFINER Postgres function used by the My Prompts feature. It verifies the folder is owned by `auth.uid()`, sets all its prompts' `folder_id` to NULL, then deletes the folder — atomically. EXECUTE is granted to `authenticated` only (revoked from `PUBLIC`/`anon`). The linter warning about signed-in users being able to execute it is accepted by design: it exists solely for the signed-in owner and refuses any folder the caller does not own.
 - Predefined prompts are **static application content** in `src/data/` with stable unique ids, and remain read-only. They are never stored as user-owned rows.
 
 **Predefined prompt ID validation (mandatory):** `favorites.predefined_prompt_id` cannot have a PostgreSQL foreign key because predefined prompts are static application content, not database rows. Before inserting a favorite with a `predefined_prompt_id`, the application layer **must** validate the ID against the authoritative predefined prompt catalog (the static content in `src/data/`). This validator will be implemented together with the catalog in the QA Prompt Library step and used by the Favorites feature. Do not invent a temporary ID list or partial validator before the catalog exists.
@@ -180,7 +180,7 @@ Excluded from the MVP (do not introduce without updating this document):
 2. **Frontend foundation** (done): routing, app layout with navigation, reusable UI components, page shells.
 3. **Auth + data model** (done): Supabase email/password registration, login, logout, session persistence, protected routes; migrations for `prompt_folders`, `personal_prompts`, `favorites` with RLS policies and grants.
 4. **QA Prompt Library**: static predefined prompt content in `src/data/`; browse, search, copy, save-as-personal.
-5. **My Prompt Management**: personal prompt CRUD plus one-level folder management.
+5. **My Prompt Management** (done): personal prompt CRUD, search, and one-level folder management (create, rename, delete with atomic move-to-unfiled), backed by `src/lib/prompt-service.ts`.
 6. **Favorites**: favorite/unfavorite predefined and personal prompts; favorites view.
 7. **Dashboard**: overview surface built on the features above.
 8. **Learning Center**: static learning content.
