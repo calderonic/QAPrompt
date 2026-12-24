@@ -39,16 +39,12 @@ export function Input({ className = "", invalid, ...props }: InputProps) {
 }
 
 export function Textarea(
-  props: React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
-    invalid?: boolean;
-  },
+  props: React.TextareaHTMLAttributes<HTMLTextAreaElement>,
 ) {
-  const { className = "", invalid, ...rest } = props;
+  const { className = "", ...rest } = props;
   return (
     <textarea
-      className={`w-full rounded-lg border bg-surface-900 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-400 transition-colors hover:border-surface-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/40 ${
-        invalid ? "border-danger-500/60" : "border-surface-700"
-      } ${className}`}
+      className={`w-full rounded-lg border border-surface-700 bg-surface-900 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-400 transition-colors hover:border-surface-600 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/40 ${className}`}
       {...rest}
     />
   );

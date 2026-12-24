@@ -1,135 +1,39 @@
-import { useMemo, useState } from "react";
-import { Check, Copy, Library, Save, X } from "lucide-react";
+import { useState } from "react";
+import { Filter, ListFilter } from "lucide-react";
 import { PageHeader } from "../../components/ui/page-header";
 import { SearchInput } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { Card, CardBody } from "../../components/ui/card";
-import { Dialog } from "../../components/ui/dialog";
-import { EmptyState } from "../../components/ui/empty-state";
-import { ErrorMessage } from "../../components/ui/error-message";
-import { Badge } from "../../components/ui/badge";
+import { PromptDetailsDialog } from "./prompt-details-dialog";
 import { PROMPT_CATEGORIES } from "../../data/prompt-categories";
-import {
-  getPredefinedPromptById,
-  isValidPredefinedPromptId,
-  PREDEFINED_PROMPTS,
-} from "../../data/predefined-prompts";
-import { createPrompt } from "../../lib/prompt-service";
-import { useAuth } from "../../lib/auth-context";
-import type { PredefinedPrompt } from "../../types";
-
-type DialogState =
-  | { kind: "details"; prompt: PredefinedPrompt }
-  | { kind: "saved" }
-  | null;
-
-function CopyButton({ content }: { content: string }) {
-  const [state, setState] = useState<"idle" | "copied" | "error">("idle");
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(content);
-      setState("copied");
-    } catch {
-      setState("error");
-    }
-    window.setTimeout(() => setState("idle"), 2000);
-  };
-
-  return (
-    <>
-      <Button onClick={handleCopy}>
-        {state === "copied" ? (
-          <>
-            <Check aria-hidden className="h-4 w-4" />
-            Copied
-          </>
-        ) : (
-          <>
-            <Copy aria-hidden className="h-4 w-4" />
-            Copy prompt
-          </>
-        )}
-      </Button>
-      {state === "error" ? (
-        <ErrorMessage message="Copying failed. Select the text and copy it manually." />
-      ) : null}
-    </>
-  );
-}
 
 export default function PromptLibraryPage() {
-  const { user } = useAuth();
   const [search, setSearch] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
     null,
   );
-  const [dialog, setDialog] = useState<DialogState>(null);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-
-  const visiblePrompts = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return PREDEFINED_PROMPTS.filter((prompt) => {
-      if (
-        selectedCategoryId !== null &&
-        prompt.categoryId !== selectedCategoryId
-      ) {
-        return false;
-      }
-      if (!query) return true;
-      return (
-        prompt.title.toLowerCase().includes(query) ||
-        prompt.description.toLowerCase().includes(query) ||
-        prompt.content.toLowerCase().includes(query)
-      );
-    });
-  }, [search, selectedCategoryId]);
-
-  const handleSaveAsCopy = async (prompt: PredefinedPrompt) => {
-    setSaveError(null);
-    setSaving(true);
-    try {
-      await createPrompt({
-        title: prompt.title,
-        description: prompt.description,
-        content: prompt.content,
-        folderId: null,
-        sourcePredefinedId: prompt.id,
-      });
-      setDialog({ kind: "saved" });
-    } catch (error) {
-      setSaveError(
-        error instanceof Error
-          ? error.message
-          : "Could not save the prompt copy.",
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const activePrompt =
-    dialog?.kind === "details" && isValidPredefinedPromptId(dialog.prompt.id)
-      ? getPredefinedPromptById(dialog.prompt.id)
-      : undefined;
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   return (
     <div>
       <PageHeader
         title="QA Prompt Library"
-        description="Ready-to-use prompts for common QA work. Copy any prompt into your favorite AI tool, or save it to My Prompts to customize it."
+        description="Browse predefined prompts for common QA work. Copy any prompt and use it in your favorite AI tool."
       />
 
-      <div className="mt-8 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+      <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="w-full max-w-md">
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search title, description, or content…"
+            placeholder="Search prompts…"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-1.5 text-xs text-ink-400 sm:flex">
+            <Filter aria-hidden className="h-3.5 w-3.5" />
+            Category
+          </span>
           <Button
             size="sm"
             variant={selectedCategoryId === null ? "primary" : "secondary"}
@@ -153,135 +57,25 @@ export default function PromptLibraryPage() {
       </div>
 
       <section aria-label="Predefined prompts" className="mt-8">
-        {visiblePrompts.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {visiblePrompts.map((prompt) => {
-              const category = PROMPT_CATEGORIES.find(
-                (candidate) => candidate.id === prompt.categoryId,
-              );
-              return (
-                <Card
-                  key={prompt.id}
-                  className="flex h-full flex-col transition-colors hover:border-surface-600"
-                >
-                  <CardBody className="flex h-full flex-col">
-                    <Badge>{category?.name ?? prompt.categoryId}</Badge>
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ kind: "details", prompt })}
-                      className="mt-3 cursor-pointer text-left"
-                    >
-                      <h2 className="text-sm font-semibold text-ink-100 hover:text-accent-300">
-                        {prompt.title}
-                      </h2>
-                    </button>
-                    <p className="mt-1.5 line-clamp-3 flex-1 text-sm text-ink-400">
-                      {prompt.description}
-                    </p>
-                    <div className="mt-4 flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => setDialog({ kind: "details", prompt })}
-                      >
-                        View prompt
-                      </Button>
-                    </div>
-                  </CardBody>
-                </Card>
-              );
-            })}
-          </div>
-        ) : search.trim() ? (
-          <EmptyState
-            icon={<Library aria-hidden className="h-6 w-6" />}
-            title="No matching prompts"
-            description={`No predefined prompts match "${search.trim()}". Try a different term or clear the category filter.`}
-            action={
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setSearch("");
-                  setSelectedCategoryId(null);
-                }}
-              >
-                <X aria-hidden className="h-4 w-4" />
-                Clear search
-              </Button>
-            }
-          />
-        ) : (
-          <EmptyState
-            icon={<Library aria-hidden className="h-6 w-6" />}
-            title="No prompts in this category yet"
-            description="Switch to another category or view the full library."
-          />
-        )}
+        <Card>
+          <CardBody className="flex items-center gap-3">
+            <ListFilter aria-hidden className="h-4 w-4 text-ink-400" />
+            <p className="text-sm text-ink-400">
+              Predefined prompts will appear here in an upcoming update.
+            </p>
+          </CardBody>
+        </Card>
       </section>
 
-      {/* Details dialog */}
-      {dialog?.kind === "details" && activePrompt ? (
-        <Dialog
-          open
-          onClose={() => setDialog(null)}
-          title={activePrompt.title}
-          footer={
-            <>
-              <Button
-                variant="secondary"
-                onClick={() => handleSaveAsCopy(activePrompt)}
-                disabled={saving}
-              >
-                <Save aria-hidden className="h-4 w-4" />
-                {saving ? "Saving…" : "Save as personal prompt"}
-              </Button>
-              <CopyButton content={activePrompt.content} />
-            </>
-          }
-        >
-          <div className="space-y-4">
-            {saveError ? <ErrorMessage message={saveError} /> : null}
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge>
-                {PROMPT_CATEGORIES.find(
-                  (category) => category.id === activePrompt.categoryId,
-                )?.name ?? activePrompt.categoryId}
-              </Badge>
-            </div>
-            <p className="text-sm text-ink-300">{activePrompt.description}</p>
-            <pre className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap rounded-lg border border-surface-800 bg-surface-950 p-4 font-mono text-sm text-ink-300">
-              {activePrompt.content}
-            </pre>
-            <p className="text-xs text-ink-400">
-              Predefined prompts are read-only. Save a copy to customize it in
-              My Prompts.
-            </p>
-          </div>
-        </Dialog>
-      ) : null}
-
-      {/* Save success dialog */}
-      {dialog?.kind === "saved" ? (
-        <Dialog
-          open
-          onClose={() => setDialog(null)}
-          title="Prompt saved"
-          footer={
-            <Button onClick={() => setDialog(null)}>Done</Button>
-          }
-        >
-          <p className="text-sm text-ink-300">
-            An independent copy has been saved to My Prompts. You can edit it
-            there without affecting the original predefined prompt.
-          </p>
-        </Dialog>
-      ) : null}
-
-      {/* Authentication-required handling */}
-      {!user ? (
-        <p className="mt-6 text-xs text-ink-400">
-          Sign in to save prompts as personal copies.
+      <PromptDetailsDialog
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+      >
+        <p className="text-sm text-ink-400">
+          The prompt detail view will show the full prompt text with copy and
+          save actions once the prompt library is populated.
         </p>
-      ) : null}
+      </PromptDetailsDialog>
     </div>
   );
 }
