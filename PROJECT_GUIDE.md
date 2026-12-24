@@ -33,7 +33,12 @@ The five predefined QA Prompt Library categories are fixed:
 - **Vite** as the build tool and dev server
 - **Tailwind CSS v4** (via the `@tailwindcss/vite` plugin, configured in `vite.config.ts` with design tokens in `src/styles/index.css`)
 
-No router, state-management, UI component framework, form library, validation library, or ORM is currently installed. Add such libraries only when a concrete requirement appears and justify the addition in this document.
+No state-management, UI component framework, form library, validation library, or ORM is currently installed. Two frontend libraries are justified exceptions:
+
+- **react-router-dom**: client-side routing for the documented page routes (`/`, `/learning`, `/prompts`, `/my-prompts`, `/favorites`, `/login`, `/register`), the shared `AppLayout` with nested `Outlet`, and a catch-all redirect to `/`. Routing is fundamental and hand-rolling it would be error-prone.
+- **lucide-react**: consistent line icons across navigation, buttons, and empty states, replacing ad-hoc emoji or inline SVG.
+
+Add further libraries only when a concrete requirement appears and justify the addition in this document.
 
 ---
 
@@ -98,7 +103,9 @@ The client is initialized once in `src/lib/supabase.ts` and imported wherever da
 ```text
 src/
   app/                  # App shell, routing, shared configuration
-  components/           # Reusable UI components
+  components/
+    ui/                 # Reusable UI primitives (button, card, input, dialog, etc.)
+    layout/             # AppLayout (sidebar + top bar + account menu), SidebarNav, AuthLayout
   features/
     auth/               # Registration and login
     dashboard/
@@ -106,11 +113,13 @@ src/
     prompt-library/     # QA Prompt Library
     my-prompts/         # Personal prompt management
     favorites/
-  data/                 # Static content, including predefined prompts
+  data/                 # Static content, including predefined prompts and categories
   lib/                  # Shared clients (supabase.ts) and utilities
   types/                # Shared TypeScript definitions
   styles/               # Global styles and design tokens
 ```
+
+Routing convention: `BrowserRouter` with a shared layout route wrapping the five app pages; `/login` and `/register` render standalone (no sidebar); unknown paths redirect to `/`. During the pre-auth phase all routes are publicly accessible; route protection arrives with Prompt 2.
 
 - Do not create empty layers or abstractions with no current purpose.
 - Create feature folders only when work on that feature begins.

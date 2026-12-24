@@ -8,6 +8,7 @@ export type PromptCategoryId =
 export interface PromptCategory {
   id: PromptCategoryId;
   name: string;
+  shortName: string;
   description: string;
 }
 

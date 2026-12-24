@@ -1,15 +1,34 @@
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { AppLayout } from "../components/layout/app-layout";
+import DashboardPage from "../features/dashboard/dashboard-page";
+import LearningPage from "../features/learning/learning-page";
+import PromptLibraryPage from "../features/prompt-library/prompt-library-page";
+import MyPromptsPage from "../features/my-prompts/my-prompts-page";
+import FavoritesPage from "../features/favorites/favorites-page";
+import LoginPage from "../features/auth/login-page";
+import RegisterPage from "../features/auth/register-page";
+
 export default function App() {
   return (
-    <div className="flex min-h-full items-center justify-center px-6">
-      <div className="max-w-md text-center">
-        <h1 className="text-3xl font-semibold tracking-tight text-ink-100">
-          QAPrompt
-        </h1>
-        <p className="mt-3 text-sm text-ink-400">
-          Prompt library for QA engineers. Foundation scaffold — feature modules
-          arrive in later development steps.
-        </p>
-      </div>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route
+          element={
+            <AppLayout>
+              <Outlet />
+            </AppLayout>
+          }
+        >
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/learning" element={<LearningPage />} />
+          <Route path="/prompts" element={<PromptLibraryPage />} />
+          <Route path="/my-prompts" element={<MyPromptsPage />} />
+          <Route path="/favorites" element={<FavoritesPage />} />
+        </Route>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
