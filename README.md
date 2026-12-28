@@ -219,16 +219,6 @@ The `public` schema contains three tables.
 | Constraints | XOR CHECK `favorites_exactly_one_reference`: exactly one of the two reference columns is non-null. Composite FK `(personal_prompt_id, user_id) → personal_prompts(id, user_id)` ON DELETE CASCADE — a favorite can only point at a personal prompt owned by the same user, and is removed when that prompt is deleted |
 | Indexes | `user_id`; two partial unique indexes — `(user_id, predefined_prompt_id)` and `(user_id, personal_prompt_id)` (each restricted to rows where the column is non-null) — prevent duplicate favorites |
 
-### Entity relationships
-
-```mermaid
-erDiagram
-    AUTH_USERS ||--o{ PROMPT_FOLDERS : owns
-    AUTH_USERS ||--o{ PERSONAL_PROMPTS : owns
-    AUTH_USERS ||--o{ FAVORITES : creates
-    PROMPT_FOLDERS |o--o{ PERSONAL_PROMPTS : "organizes (SET NULL on delete)"
-    PERSONAL_PROMPTS ||--o{ FAVORITES : "referenced_by (CASCADE on delete)"
-```
 
 ### Data integrity and business rules
 
