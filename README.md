@@ -7,6 +7,54 @@ Backend: Supabase (managed PostgreSQL, email/password authentication, Row Level 
 
 `PROJECT_GUIDE.md` is the authoritative source of truth for architecture, conventions, and product decisions.
 
+## Key Features
+
+All modules listed below are **implemented**. Intentionally excluded features are listed under [Product Scope](#product-scope-and-technical-limitations); no module is simulated or partial.
+
+**Dashboard (`/`)**
+- Main application overview with quick navigation to every module.
+- Real per-user statistics: exact personal prompt and favorites counts queried server-side under RLS.
+- Recent favorites preview (latest 4) with a link to the full favorites page.
+- Loading, zero, nonzero, and error states are distinguished; a failed query never renders as `0`.
+
+**QA Prompt Library (`/prompts`)**
+- Ten predefined prompts across five fixed categories: Requirements Analysis, Jira Bug Reports, Test Case Generation, Test Case Review, QA Quality Reports.
+- Search across title/description/content plus category filtering.
+- Prompt details dialog, one-click copy, and star-to-favorite.
+- Read-only predefined content; "Save as personal prompt" creates an independent copy in My Prompts.
+
+**My Prompt Management (`/my-prompts`)**
+- Create, view, search, edit, and delete personal prompts.
+- Optional one-level folders with create, rename, and delete (deleting a folder unfiles its prompts, never deletes them).
+- Unfiled view; favorite toggle on cards and in the viewer dialog.
+
+**Favorites (`/favorites`)**
+- Favorite both predefined and personal prompts; every favorite is a persistent database row scoped to the user.
+- Unified page showing both types with open, copy, and remove actions.
+- Predefined references are validated against the static catalog; stale IDs render as "unavailable" with a removal action instead of crashing or fabricating content.
+
+**Guide & About (`/learning`)**
+- Static product guide: prompt engineering essentials (six principles with QA examples, a weak-vs-improved comparison), what QAPrompt offers, creator/vision profile, and an informational roadmap (all items explicitly marked "Planned").
+- No database or AI integration; purely static content.
+
+**Authentication (`/login`, `/register`)**
+- Email/password registration and login, logout, persistent sessions across reloads.
+- All five app routes are protected; unauthenticated visitors are redirected to login with the intended destination preserved.
+
+### Application routes
+
+| Route | Module | Protection | Description |
+|---|---|---|---|
+| `/` | Dashboard | RequireAuth | Application overview and statistics |
+| `/prompts` | QA Prompt Library | RequireAuth | Browse predefined QA prompts |
+| `/my-prompts` | My Prompts | RequireAuth | Manage personal prompts and folders |
+| `/favorites` | Favorites | RequireAuth | Manage favorite prompts |
+| `/learning` | Guide & About | RequireAuth | Product guide and creator/community info |
+| `/login` | Login | RedirectIfAuthenticated | Authenticate |
+| `/register` | Registration | RedirectIfAuthenticated | Create an account |
+
+Unknown paths redirect to `/`.
+
 ## Technology Stack
 
 | Layer | Technology | Language / Type | Purpose | Version |
@@ -239,14 +287,14 @@ Secrets: only the publishable anon key reaches the browser. The service-role key
 
 Both are **public (browser-exposed) by design** — security comes from RLS, not key secrecy. No private/service-role key is used by the frontend. Values come from the Supabase project settings. `.env.example` exists at the repository root documenting the expected names; supply real values in a local `.env` (git-ignored) and in the hosting provider's environment settings for production.
 
+## Prerequisites
+
+- **Node.js** 20 or later (developed against Node 24) — serves as the tooling runtime only; the app itself has no server.
+- **npm** (bundled with Node) — the only package manager used; a lockfile for `npm` is committed.
+- **Git** — to clone the repository.
+- A **Supabase project** (free tier is sufficient) — provides the PostgreSQL database and email/password authentication. No other accounts or API keys are required.
+
 ## Installation and Development
-
-Prerequisites:
-
-- **Node.js** 20+ (developed against Node 24)
-- **npm** (bundled with Node)
-- **Git**
-- A **Supabase project** (free tier is sufficient) with the schema applied
 
 Steps:
 
@@ -308,6 +356,17 @@ Deployment is **not yet configured**; the application is not published online. R
 - **Auth configuration:** add the production URL to Supabase Auth's allowed redirect/site URLs.
 - **Migrations:** apply `supabase/migrations/` to the production Supabase project in filename order before go-live.
 - **Verification:** register a real account in production, exercise CRUD + favorites, and confirm per-user isolation.
+
+## Troubleshooting
+
+Practical issues seen with this exact stack:
+
+- **Blank page, requests to `supabase` fail, or every query returns an empty array on a fresh clone** — `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are missing or misspelled in `.env`. Both variables must be present at dev-server start; restart `npm run dev` after changing them.
+- **"Could not load your prompts/favorites" or write errors with `42501` in the browser network tab** — RLS is working but the request failed it: either the user is not signed in (the anon client has no `auth.uid()`), or the migrations defining the policies/grants were not applied. Re-apply `supabase/migrations/` in filename order.
+- **Login fails with "Email not confirmed"** — Supabase projects may have email confirmation enabled by default; the MVP expects it **off** (Auth → Providers → Email). Disable it or confirm the address before signing in.
+- **`npm run build` fails with TypeScript errors** — expected behavior: the build runs `tsc -b` first and refuses to bundle on type errors. Fix the reported errors rather than bypassing the check.
+- **Styling looks unstyled or tokens are missing** — Tailwind v4 loads its theme from `src/styles/index.css` via the `@tailwindcss/vite` plugin; verify that import chain is intact if styles disappear.
+- **Duplicate-favorite or folder-name errors surface as generic messages** — these are database constraint violations caught by the service layer and are harmless (the UI prevents them first).
 
 ## Product Scope and Technical Limitations
 
